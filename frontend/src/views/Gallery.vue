@@ -11,7 +11,7 @@ import RuleTree from '@/components/RuleTree.vue'
 import SparkMD5 from 'spark-md5'
 import FloatingButtons from '@/components/FloatingButtons.vue'
 import ToastContainer from '@/components/ToastContainer.vue'
-import { useImageApi, useSystemApi } from '@/composables/useApi'
+import { useImageApi, useSystemApi, API_BASE } from '@/composables/useApi'
 import { preloadThumbnails } from '@/composables/useThumbBatch'
 import { useGlobalStore } from '@/stores/useGlobalStore'
 import { setUnauthorizedHandler } from '@/composables/useApi'
@@ -541,7 +541,8 @@ function triggerUpload() {
 }
 
 async function checkMD5Exists(md5: string, refreshTime: boolean) {
-  const response = await fetch('/api/check_md5', {
+  // 用 API_BASE 而不是裸 '/api'：线上 Nginx 会拦截根路径 /api。
+  const response = await fetch(`${API_BASE}/images/check_md5`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ md5, refresh_time: refreshTime }),
@@ -568,8 +569,12 @@ async function uploadFiles(files: FileList | null) {
       formData.append('file', file)
       // 【接口合并】原 /api/upload 已废弃，统一走 /api/images/upload。
       // 该接口只收文件、没有 JSON 请求体，所以 client_id 走 URL query。
+      //
+      // 【必须带 API_BASE】以前硬编码 '/api/images/upload'，绕过了
+      // useApi 里的 /g2 前缀。线上 Nginx 会拦截根路径 /api 并返回 401，
+      // 表现为"网页上传没通过鉴权" —— 而打标签走 /g2/api 所以正常。
       const response = await fetch(
-        `/api/images/upload?client_id=${encodeURIComponent(globalStore.clientId)}`,
+        `${API_BASE}/images/upload?client_id=${encodeURIComponent(globalStore.clientId)}`,
         {
           method: 'POST',
           body: formData,

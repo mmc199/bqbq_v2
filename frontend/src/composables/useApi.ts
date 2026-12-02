@@ -16,7 +16,11 @@ import type {
 
 // 加上 /g2 前缀，确保请求发往 https://bqbq.mmc199.com/g2/api
 // 从而避开 Nginx 默认对根路径 /api 的拦截（那个拦截会导致 401）
-const API_BASE = '/g2/api'
+//
+// 【必须导出】Gallery.vue 里有两处直接 fetch（上传、查重），
+// 它们以前硬编码 '/api/xxx'，绕过了这里的前缀 —— 线上被 Nginx
+// 拦成 401，表现为"网页上传没通过鉴权"。统一引用这个常量。
+export const API_BASE = '/g2/api'
 
 /**
  * 401 回调：写操作因未登录被拒时触发。
